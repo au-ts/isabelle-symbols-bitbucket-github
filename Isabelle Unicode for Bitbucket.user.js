@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Isabelle Unicode for Bitbucket
 // @namespace    http://tampermonkey.net/
-// @version      0.4.11
+// @version      0.4.12
 // @description  Replace isabelle symbol representations with unicode versions in bitbucket and github
 // @author       Scott Buckley and Mitchell Buckley and Japheth Lim and Rafal Kolanski and Corey Lewis
 // @match        https://github.com/*
@@ -15,6 +15,9 @@
 
 /*
   CHANGELOG
+  v0.4.12 2026-12-07
+  - generated github class names seem to appear not only as prefix, so match them
+    anywhere in the class attribute
   v0.4.11 2026-12-07
   - start even if the script is injected after the window load event has fired
     (e.g. in tabs opened in the background)
@@ -509,7 +512,7 @@
               if (!$('[data-testid="breadcrumbs-filename"]:contains(".thy")').exists()) return $();
               return $('section[aria-labelledby^="file-name-id"]');
           },
-          code_window:    'div[class^="codeBlobWrapper"]',
+          code_window:    'div[class*="codeBlobWrapper"]',
           code_container: 'div.react-code-file-contents',
           code_line:      'div.react-file-line',
           line_textspan:  'div.react-file-line',
@@ -527,13 +530,13 @@
           human_desc:     'public github - diff view (2026 update)',
           last_tested:    '2026-11-20',
           file_window: function() {
-              return $('div[class^="diffTargetable"]')
-                     .filter('div:has(h3[class^="file-name"] > a:contains(".thy"))')
+              return $('div[class*="diffTargetable"]')
+                     .filter('div:has(h3[class*="file-name"] > a:contains(".thy"))')
           },
           code_window:    'div:has(> table[class*="tableLayoutFixed"])',
           code_container: 'table[class*="tableLayoutFixed"]',
-          code_line:      'td[class^=diffTextCell]',
-          line_textspan:  'div[class^=diffTextInner]',
+          code_line:      'td[class*="diffTextCell"]',
+          line_textspan:  'div[class*="diffTextInner"]',
         },
         {
           human_desc:     'public github - comment view',
