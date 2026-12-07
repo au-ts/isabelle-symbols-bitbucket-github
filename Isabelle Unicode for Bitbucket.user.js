@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Isabelle Unicode for Bitbucket
 // @namespace    http://tampermonkey.net/
-// @version      0.4.10
+// @version      0.4.11
 // @description  Replace isabelle symbol representations with unicode versions in bitbucket and github
 // @author       Scott Buckley and Mitchell Buckley and Japheth Lim and Rafal Kolanski and Corey Lewis
 // @match        https://github.com/*
@@ -15,6 +15,9 @@
 
 /*
   CHANGELOG
+  v0.4.11 2026-12-07
+  - start even if the script is injected after the window load event has fired
+    (e.g. in tabs opened in the background)
   v0.4.10 2026-11-22
   - support github source view (react code view), including the
     attribute-based text rendering it uses in Safari
@@ -697,7 +700,7 @@
     // NB: this traverses the code DOM every time, but text replacement is cached.
     var refreshSpeed = 200;
 
-    $(window).on('load', function() {
+    function start() {
         // store setting here, so it persists even if buttons go away
         var enabled = true;
         // NB: we use class instead of ID, so that we can deal with
@@ -754,5 +757,11 @@
                 }
             }
         }, refreshSpeed);
-    });
+    }
+
+    if (document.readyState === 'complete') {
+        start();
+    } else {
+        window.addEventListener('load', start);
+    }
 })();
