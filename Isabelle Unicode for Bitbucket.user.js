@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Isabelle Unicode for Bitbucket
 // @namespace    http://tampermonkey.net/
-// @version      0.4.12
+// @version      0.4.13
 // @description  Replace isabelle symbol representations with unicode versions in bitbucket and github
 // @author       Scott Buckley and Mitchell Buckley and Japheth Lim and Rafal Kolanski and Corey Lewis
 // @match        https://github.com/*
@@ -15,6 +15,8 @@
 
 /*
   CHANGELOG
+  v0.4.13 2026-12-07
+  - support github commit diff view (distinct from *both* PR commit diff views)
   v0.4.12 2026-12-07
   - generated github class names seem to appear not only as prefix, so match them
     anywhere in the class attribute
@@ -518,6 +520,15 @@
           line_textspan:  'div.react-file-line',
         },
         {
+          human_desc:     'public github - commit view (2026)',
+          last_tested:    '2026-12-07',
+          file_window:    'div[role="region"]:has(> div[class*="diffHeaderWrapper"]:has(code:contains(".thy")))',
+          code_window:    'div.border:has(> table[aria-label^="Diff for"])',
+          code_container: 'table[aria-label^="Diff for"]',
+          code_line:      'code.diff-text',
+          line_textspan:  'div.diff-text-inner',
+        },
+        {
           human_desc:     'public github - diff view (classic 2025)',
           last_tested:    '2026-10-19',
           file_window:    'div.js-file:has(div.file-info:has(a:contains(".thy")))',
@@ -628,6 +639,7 @@
             }
         }
 
+        //console.log(htmlNodes); // debugging: ensure that nodes for this line were actually found
 
         // the actual text replace process. we recurse through all nodes
         // (starting with htmlNodes), replacing the text of any text Node,
@@ -667,6 +679,7 @@
                 // already processed -- skip it
                 return;
             }
+            //console.log('doReplace ' + $(line).html() + '\n||' + format.line_textspan); // debugging: ensure we have a line container
             doReplace(line, format);
         });
     }
@@ -714,7 +727,7 @@
         var waitForCode = setInterval(function() {
             // uncomment to stop after one run (for debugging)
             //if (window.stopnow) return;
-            // clearInterval(waitForCode);
+            //clearInterval(waitForCode);
 
             // figure out which format we are dealing with (if any)
             var formatInd = getCodeFormatIndex();
@@ -725,7 +738,7 @@
             var fileWindows = getFileWindow(format);
             var codeWindows = fileWindows.find(format.code_window);
 
-            // unsafeWindow.console.log("found. format:" + format.human_desc);
+            // console.log("found. format:" + format.human_desc); // debugging: ensure a format was found for this page
 
             // set up buttons
             var buttons = $(uiButtons);
@@ -740,9 +753,10 @@
             var withoutButtons = codeWindows.filter(`:not(:has(> ${uiButtons}))`);
             // but avoid updating existing buttons if we don't need to add any
             if (withoutButtons.exists()) {
+                //console.log("adding button"); // debugging: ensure buttons are added (might take multiple phases)
                 withoutButtons.prepend('<button type="button" class="isabelleSymbolsToggle aui-button btn">Isabelle symbols</button>');
                 updateLabels();
-                $(uiButtons).on('click', function() {
+                $(uiButtons).off('click').on('click', function() { // unbind to prevent binding twice (double-click on single click)
                     enabled = !enabled;
                     updateLabels();
                     return false;
@@ -751,6 +765,7 @@
 
             // fix all the code lines
             var codeContainers = codeWindows.find(format.code_container);
+            //console.log('codeContainers' + codeContainers.html()); // debugging: ensure code_container match
             if (codeContainers.exists()) {
                 if (enabled) {
                     fix(codeContainers, format);
